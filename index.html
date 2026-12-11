@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>안산 기업·지역 지도</title>
+<style>
+  body { margin: 0; font-family: 'Noto Sans KR', system-ui, sans-serif; color: #172033; background: #F5F7FB; }
+  .wrap { display: flex; flex-wrap: wrap; gap: 16px; max-width: 1216px; margin: 0 auto; padding: 24px; box-sizing: border-box; }
+  h1 { width: 100%; margin: 0; font-size: 26px; }
+  .list { flex: 1 1 280px; display: flex; flex-direction: column; gap: 8px; }
+  .item { text-align: left; padding: 12px 14px; border: 1px solid #DDE3EE; border-radius: 10px; background: #fff; cursor: pointer; font: inherit; }
+  .item strong { display: block; font-size: 15px; }
+  .item span { font-size: 12px; color: #4A5468; }
+  .item.org strong { color: #1E4FB8; }
+  #map { flex: 999 1 560px; min-height: 620px; border-radius: 12px; border: 1px solid #DDE3EE; }
+  .info { padding: 10px 12px; font-size: 13px; line-height: 1.6; min-width: 200px; }
+  .info a { color: #1E4FB8; font-weight: 700; }
+  #msg { width: 100%; font-size: 13px; color: #B23A0B; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>기업·지역 정보 (안산 기업 지도)</h1>
+  <div id="msg"></div>
+  <div class="list" id="list"></div>
+  <div id="map"></div>
+</div>
+
+<!-- 안착 앱의 JavaScript 키 -->
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=d8ae701ebededb33c797e647aa106cfd&libraries=services&autoload=false"></script>
+<script>
+  var PLACES = [
+    { name: '한일열기 주식회사', info: '항공기 분야 열처리 설비 설계 엔지니어 · 연봉 4,200~4,500만원 · 마감 12/31', addr: '경기 안산시 단원구 별망로 467', type: 'job' },
+    { name: '(주)정인시스템', info: '기계 설계 사원 · 연봉 3,000~6,000만원 · 마감 1/5', addr: '경기 안산시 단원구 엠티브이20로12번길 44', type: 'job' },
+    { name: '(주)티에프에스', info: '자동차부품 연구소 개발인원 · 연봉 3,500만원 · 마감 12/21', addr: '경기 안산시 단원구 첨단로181번안길 20', type: 'job' },
+    { name: '주식회사 케이씨엠텍', info: 'PCB 생산 장비 설계 · 연봉 5,000만원 · 마감 12/21', addr: '경기 안산시 단원구 엠티브이12로21번길 33', type: 'job' },
+    { name: '거성공업(주)', info: '자동차부품 품질관리 · 연봉 4,000만원 · 마감 12/15', addr: '경기 안산시 단원구 해봉로255번길 15', type: 'job' },
+    { name: '주식회사 피씨에스티', info: '3D 모델링 → 2D 제작도 설계 · 연봉 4,500~6,000만원 · 마감 12/25', addr: '경기 안산시 단원구 첨단로 665', type: 'job' },
+    { name: '안산시 일자리센터', info: '구인·구직 상담 · 031-481-2919 · 안산시청 제2별관 1층', keyword: '안산시청', type: 'org' },
+    { name: '청년센터 상상스테이션', info: '진로·직무 교육, 공간 무료 대관 · 031-410-0311', addr: '경기 안산시 단원구 적금로 93', type: 'org' },
+    { name: '안산고용복지+센터', info: '고용24 구직 등록, 취업 상담 · 031-412-6600', addr: '경기 안산시 단원구 원고잔로 11', type: 'org' }
+  ];
+
+  function start() {
+    var map = new kakao.maps.Map(document.getElementById('map'), {
+      center: new kakao.maps.LatLng(37.3219, 126.8309),
+      level: 7
+    });
+    map.addControl(new kakao.maps.ZoomControl(), kakao.maps.ControlPosition.RIGHT);
+    var geocoder = new kakao.maps.services.Geocoder();
+    var places = new kakao.maps.services.Places();
+    var bounds = new kakao.maps.LatLngBounds();
+    var openInfo = null;
+    var list = document.getElementById('list');
+    var left = PLACES.length;
+
+    PLACES.forEach(function (p) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'item' + (p.type === 'org' ? ' org' : '');
+      btn.innerHTML = '<strong></strong><span></span>';
+      btn.querySelector('strong').textContent = p.name;
+      btn.querySelector('span').textContent = p.info;
+      list.appendChild(btn);
+
+      function place(lat, lng) {
+        var pos = new kakao.maps.LatLng(lat, lng);
+        var marker = new kakao.maps.Marker({ map: map, position: pos, title: p.name });
+        var box = document.createElement('div');
+        box.className = 'info';
+        box.innerHTML = '<strong></strong><br><span></span><br><a target="_blank" rel="noopener">카카오맵에서 크게 보기 ↗</a>';
+        box.querySelector('strong').textContent = p.name;
+        box.querySelector('span').textContent = p.info;
+        box.querySelector('a').href = 'https://map.kakao.com/link/map/' + encodeURIComponent(p.name) + ',' + lat + ',' + lng;
+        var info = new kakao.maps.InfoWindow({ content: box, removable: true });
+        function open() {
+          if (openInfo) openInfo.close();
+          info.open(map, marker);
+          openInfo = info;
+          map.panTo(pos);
+        }
+        kakao.maps.event.addListener(marker, 'click', open);
+        btn.addEventListener('click', open);
+        bounds.extend(pos);
+      }
+      function done() {
+        left -= 1;
+        if (left === 0 && !bounds.isEmpty()) map.setBounds(bounds);
+      }
+      if (p.addr) {
+        geocoder.addressSearch(p.addr, function (r, status) {
+          if (status === kakao.maps.services.Status.OK) place(r[0].y, r[0].x);
+          else document.getElementById('msg').textContent += p.name + ' 위치를 찾지 못했어요. ';
+          done();
+        });
+      } else {
+        places.keywordSearch(p.keyword, function (r, status) {
+          if (status === kakao.maps.services.Status.OK) place(r[0].y, r[0].x);
+          else document.getElementById('msg').textContent += p.name + ' 위치를 찾지 못했어요. ';
+          done();
+        });
+      }
+    });
+  }
+
+  if (window.kakao && kakao.maps) {
+    kakao.maps.load(start);
+  } else {
+    document.getElementById('msg').textContent = '지도를 불러오지 못했어요. JavaScript 키와 등록한 도메인을 확인해 주세요.';
+  }
+</script>
+</body>
+</html>
